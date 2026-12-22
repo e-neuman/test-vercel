@@ -50,7 +50,7 @@ function CustomFoodForm({tracked,onClose,onSaved}){
 }
 function Catalog({onPick,tracked}){
  const [q,setQ]=useState(''),[scope,setScope]=useState('all'),[detail,setDetail]=useState(null),[adding,setAdding]=useState(false),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
- return <><section className="intro"><div><h1>Ingredients</h1><p className="muted">Standard foods, personal foods and reusable recipes.</p></div><button className="primary" onClick={()=>{setAdding(!adding);setNotice('')}}>+ Add food</button></section>{adding&&<CustomFoodForm tracked={tracked} onClose={()=>setAdding(false)} onSaved={food=>{setAdding(false);setScope('custom');setQ('');setDetail(food);setNotice(food.name+' saved');setRevision(x=>x+1)}}/>}{notice&&<p className="message success" role="status">{notice}</p>}<CatalogResults key={revision} q={q} setQ={setQ} scope={scope} setScope={setScope} detail={detail} setDetail={setDetail} onPick={onPick}/></>
+ return <><section className="intro"><div><h1>Ingredients</h1><p className="muted">Standard foods, personal foods and reusable recipes.</p></div><button className="primary" onClick={()=>{setAdding(!adding);setNotice('')}}>+ Add food</button></section>{adding&&<CustomFoodForm tracked={tracked} onClose={()=>setAdding(false)} onSaved={food=>{setAdding(false);setScope('custom');setQ(food.name);setDetail(food);setNotice(food.name+' saved');setRevision(x=>x+1)}}/>}{notice&&<p className="message success" role="status">{notice}</p>}<CatalogResults key={revision} q={q} setQ={setQ} scope={scope} setScope={setScope} detail={detail} setDetail={setDetail} onPick={onPick}/></>
 }
 function CatalogResults({q,setQ,scope,setScope,detail,setDetail,onPick}){
  const {results,pending,error}=useSearch(q,true,scope);
