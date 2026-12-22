@@ -4,11 +4,11 @@ import {z} from 'zod';
 import {nutrients} from '../../lib/nutrients';
 import {verify,unauthorized} from '../../lib/auth';
 import {ingredientShape,recipeShape,mealShape,dateShape,weightState,addIngredient,addRecipe,searchIngredients,logMeal,getDailyLog,editMealShape,deleteMealShape,deleteItemShape,editMeal,deleteMeal,deleteMealItem,FoodlogError} from '../../lib/foodlog';
-import {getTargets,setTargets,getTargetSummary,targetSettingsShape} from '../../lib/target-store';
+import {getTargets,setTargets,getTargetSummary,targetSettingsShape,previewDayPlan,planDayShape} from '../../lib/target-store';
 import {presets} from '../../lib/targets';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-const version='1.9.0';
+const version='1.10.0';
 function uncacheable(response){const headers=new Headers(response.headers);headers.set('Cache-Control','private, no-store');headers.set('X-Foodlog-Version',version);headers.append('Vary','Authorization');return new Response(response.body,{status:response.status,statusText:response.statusText,headers})}
 const result=value=>({content:[{type:'text',text:JSON.stringify(value)}]});
 const safe=fn=>async a=>{try{return result(await fn(a))}catch(e){return {isError:true,content:[{type:'text',text:e instanceof FoodlogError?e.message:'Foodlog operation failed; no success confirmed. Retry a meal or edit with the same request ID.'}]}}};
@@ -25,6 +25,7 @@ function serverFor(owner){
  server.registerTool('get_targets',{title:'Get nutrition targets',description:'Read the signed-in user profile, estimated maintenance energy, optional user-entered energy target, nutrient targets and gram equivalents, plus adult reference presets. Presets are not personalized treatment plans.',inputSchema:{},annotations:{readOnlyHint:true,openWorldHint:false}},safe(async()=>({settings:await getTargets(owner),presets})));
  server.registerTool('set_targets',{title:'Set nutrition targets',description:'Save explicitly user-approved profile details and nutrition targets. Choose ldl, general or custom preset; targets use nutrient_id, direction (min/max/track), basis (daily/energy_percent) and amount (null for track only). Optional age_years, sex, height_cm, weight_kg and activity_level estimate adult maintenance energy using the 2023 EER equations; energy_target_kcal is an explicitly user-entered override or null to clear. Do not infer a calorie deficit. Omitted profile fields are unchanged.',inputSchema:targetSettingsShape,annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:false}},safe(a=>setTargets(owner,a)));
  server.registerTool('get_target_summary',{title:'Review intake versus targets',description:'Compare recorded intake across rolling 24 hours, 7 days and 30 days. Daily averages use logged 24-hour buckets only; no-log buckets and unknown nutrient measurements are flagged. Percentage-based target comparisons and equivalent grams/day use the fixed user-entered energy target or estimated maintenance energy. Actual share of logged energy is reported separately as actual_energy_percent and is not used to judge target status. These are logged observations, not blood LDL measurements.',inputSchema:{},annotations:{readOnlyHint:true,openWorldHint:false}},safe(()=>getTargetSummary(owner)));
+ server.registerTool('preview_day_plan',{title:'Preview day plan',description:'Read-only hypothetical nutrition planning for a local calendar date. Add proposed ingredient IDs, grams and raw/cooked/as_listed weight states on top of existing recorded meals; do not log them. Returns recorded and projected daily intake and seven-calendar-day averages ending on that date against saved targets. Empty days excluded, missing nutrients flagged, fat percentages use fixed energy reference. Use search_ingredients to find matching foods; this never writes meals or changes targets.',inputSchema:planDayShape,annotations:{readOnlyHint:true,openWorldHint:false}},safe(a=>previewDayPlan(owner,a)));
  server.registerTool('get_daily_log',{title:'Get daily food log',description:'Get meals and nutrient totals for a local calendar date and IANA timezone; missing values are counted, not assumed zero.',inputSchema:dateShape,annotations:{readOnlyHint:true,openWorldHint:false}},safe(a=>getDailyLog(owner,a)));
  return server;
 }

@@ -1,6 +1,6 @@
 import {auth} from '../../../lib/session';
 import {addIngredient,addRecipe,searchIngredients,logMeal,getDailyLog,editMeal,deleteMeal,deleteMealItem,setPreferences,FoodlogError} from '../../../lib/foodlog';
-import {getTargets,setTargets,getTargetSummary} from '../../../lib/target-store';
+import {getTargets,setTargets,getTargetSummary,getPlanContext} from '../../../lib/target-store';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -9,6 +9,7 @@ function failure(error){return reply({error:error instanceof FoodlogError?error.
 export async function GET(request){
  try{const id=await owner();if(!id)return reply({error:'Sign in required'},401);
  const p=new URL(request.url).searchParams;
+ if(p.get('view')==='plan')return reply(await getPlanContext(id,{date:p.get('date'),timezone:p.get('timezone')}));
  if(p.get('view')==='targets')return reply(await getTargetSummary(id));
  if(p.has('q'))return reply({ingredients:await searchIngredients(id,p.get('q').slice(0,160),40,p.get('scope')==='custom',p.get('weight_state')||'as_listed')});const log=await getDailyLog(id,{date:p.get('date'),timezone:p.get('timezone')});return reply({log})
  }catch(e){return failure(e)}
