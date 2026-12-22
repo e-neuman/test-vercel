@@ -1,0 +1,15 @@
+'use client';
+import {useState} from 'react';
+const empty={name:'',grams:'',cal:'',fat:''};
+export default function Page(){
+ const [items,setItems]=useState([]),[form,setForm]=useState(empty),[open,setOpen]=useState(false);
+ const sum=(key)=>items.reduce((total,item)=>total+item[key],0);
+ const fmt=(n)=>new Intl.NumberFormat('en',{maximumFractionDigits:1}).format(n);
+ function add(e){e.preventDefault();if(!form.name.trim()||!Number(form.grams))return;setItems([...items,{name:form.name.trim(),grams:Number(form.grams),cal:Number(form.cal)*Number(form.grams)/100,fat:Number(form.fat)*Number(form.grams)/100,id:crypto.randomUUID()}]);setForm(empty);setOpen(false)}
+ return <main><header><a className="brand" href="/"><span className="logo">✳</span> foodlog</a><span className="tag"><i/> Preview</span></header>
+ <section className="intro"><div><p className="eyebrow">FOOD JOURNAL</p><h1>Today</h1><p className="muted">Keep a simple record of what you eat.</p></div><button onClick={()=>setOpen(!open)} className="primary">+ Log food</button></section>
+ <div className="totals"><article><span className="metric">Energy</span><div><strong>{fmt(sum('cal'))}</strong><span> kcal</span></div><p>Total logged today</p></article><article><span className="metric">Saturated fat</span><div><strong>{fmt(sum('fat'))}</strong><span> g</span></div><p>Total logged today</p></article></div>
+ {open&&<section className="panel"><h2>Log food</h2><form onSubmit={add}><label className="wide">Ingredient or prepared food<input required placeholder="e.g. Pancake" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>{[['grams','Amount (g)'],['cal','Calories per 100g'],['fat','Saturated fat per 100g (g)']].map(([key,label])=><label key={key}>{label}<input type="number" min={key==='grams'?0.1:0} step="any" required value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})}/></label>)}<div className="actions wide"><button type="button" className="secondary" onClick={()=>setOpen(false)}>Cancel</button><button className="primary">Add entry</button></div></form></section>}
+ <section className="panel"><div className="panelhead"><h2>Today's log</h2><span className="muted">{items.length} {items.length===1?'entry':'entries'}</span></div>{items.length===0?<div className="empty"><div className="emptyicon">＋</div><h3>Nothing logged yet</h3><p>Add your first food to get started.</p><button className="secondary" onClick={()=>setOpen(true)}>Log food</button></div>:<div className="entries">{items.map(i=><div className="entry" key={i.id}><div><b>{i.name}</b><small>{i.grams} g</small></div><div className="numbers"><b>{fmt(i.cal)} kcal</b><small>{fmt(i.fat)} g sat. fat</small></div><button aria-label={'Remove '+i.name} className="remove" onClick={()=>setItems(items.filter(x=>x.id!==i.id))}>×</button></div>)}</div>}</section>
+ <footer>Frontend preview · Entries reset on refresh. No database connected.</footer></main>
+}
