@@ -8,10 +8,12 @@ import {getTargets,setTargets,getTargetSummary,targetSettingsShape} from '../../
 import {presets} from '../../lib/targets';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
+const version='1.8.0';
+function uncacheable(response){const headers=new Headers(response.headers);headers.set('Cache-Control','private, no-store');headers.set('X-Foodlog-Version',version);headers.append('Vary','Authorization');return new Response(response.body,{status:response.status,statusText:response.statusText,headers})}
 const result=value=>({content:[{type:'text',text:JSON.stringify(value)}]});
 const safe=fn=>async a=>{try{return result(await fn(a))}catch(e){return {isError:true,content:[{type:'text',text:e instanceof FoodlogError?e.message:'Foodlog operation failed; no success confirmed. Retry a meal with the same request ID.'}]}}};
 function serverFor(owner){
- const server=new McpServer({name:'Foodlog',version:'1.7.0'});
+ const server=new McpServer({name:'Foodlog',version});
  server.registerTool('add_ingredient',{title:'Add ingredient',description:'Register a custom food with known or user-confirmed nutrients per 100g. Use list_nutrients to find nutrient IDs and units. Supply a nutrient ID to amount mapping using USDA units, or legacy kcal and saturated fat fields. Set food_state to the state represented by the per-100g values: raw, cooked, or as_listed. Omit unknown values; existing foods are not overwritten.',inputSchema:ingredientShape,annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}},safe(a=>addIngredient(owner,a)));
  server.registerTool('add_recipe',{title:'Save reusable recipe',description:'Combine registered foods using their ingredient_id and gram amounts. For each component specify weight_state raw or cooked (or as_listed for foods with no applicable cooking state), matching the selected food nutrient data. The final prepared weight in grams is required; food_state describes the finished recipe. Nutrient values are computed per 100g; unknown values are omitted. Saved recipes are private and reusable as ingredients.',inputSchema:recipeShape,annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}},safe(a=>addRecipe(owner,a)));
  server.registerTool('list_nutrients',{title:'List nutrient definitions',description:'Find supported USDA nutrient IDs, names and units for manual foods and daily tracking.',inputSchema:{query:z.string().max(160).optional()},annotations:{readOnlyHint:true,openWorldHint:false}},safe(a=>nutrients.filter(n=>!a.query||n.id===a.query||n.name.toLowerCase().includes(a.query.toLowerCase()))));
@@ -26,6 +28,6 @@ function serverFor(owner){
  server.registerTool('get_daily_log',{title:'Get daily food log',description:'Get meals and nutrient totals for a local calendar date and IANA timezone; missing values are counted, not assumed zero.',inputSchema:dateShape,annotations:{readOnlyHint:true,openWorldHint:false}},safe(a=>getDailyLog(owner,a)));
  return server;
 }
-export async function POST(request){const owner=await verify(request);if(!owner)return unauthorized();const server=serverFor(owner);const transport=new WebStandardStreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});await server.connect(transport);return transport.handleRequest(request)}
-export async function GET(request){if(!await verify(request))return unauthorized();return new Response(null,{status:405,headers:{Allow:'POST'}})}
+export async function POST(request){const owner=await verify(request);if(!owner)return uncacheable(unauthorized());const server=serverFor(owner);const transport=new WebStandardStreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});await server.connect(transport);return uncacheable(await transport.handleRequest(request))}
+export async function GET(request){if(!await verify(request))return uncacheable(unauthorized());return uncacheable(new Response(null,{status:405,headers:{Allow:'POST'}}))}
 export const DELETE=GET;
