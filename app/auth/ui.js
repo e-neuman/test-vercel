@@ -7,7 +7,8 @@ export default function AuthFlow({mode,issuer}){
  useEffect(()=>{
   if(!issuer){setError('Authentication is not configured.');return}
   const a=createAuthClient();auth.current=a;
-  const p=new URLSearchParams(window.location.search);
+  let p=new URLSearchParams(window.location.search);
+  if(mode==='login'&&window.location.pathname==='/oauth-return'&&!p.has('client_id')&&!p.has('error')){const saved=sessionStorage.getItem('foodlog-oauth-query');if(saved){window.history.replaceState(null,'',window.location.pathname+saved);p=new URLSearchParams(window.location.search)}}
   setQuery({scope:p.get('scope'),resource:p.get('resource'),redirect:p.get('redirect_uri')});
   if(p.has('error')){setError('Sign-in did not complete. Restart the connection from ChatGPT.');return}
   setReady(true);
@@ -15,14 +16,16 @@ export default function AuthFlow({mode,issuer}){
    a.oauth2.publicClient({query:{client_id:p.get('client_id')||''}}).then(({data,error})=>{if(error)setError(error.message||'Unable to identify client');else setClient(data)}).catch(()=>setError('Unable to identify client'));
   }else if(p.has('client_id')){
    a.getSession().then(async ({data})=>{
-    if(data?.user){setBusy(true);const {error}=await a.oauth2.continue({selected:true});if(error){setError('Authorization link expired; restart from ChatGPT.');setBusy(false)}}
+    if(data?.user){setBusy(true);sessionStorage.removeItem('foodlog-oauth-query');const {error}=await a.oauth2.continue({selected:true});if(error){setError('Authorization link expired; restart from ChatGPT.');setBusy(false)}}
    }).catch(()=>{setError('Unable to check your session');setBusy(false)});
   }
  },[mode,issuer]);
  async function google(){
   if(!auth.current)return;setBusy(true);setError('');
   try{
-   const {data,error}=await auth.current.signIn.social({provider:'google',callbackURL:window.location.href});
+   const pending=new URLSearchParams(window.location.search).has('client_id');
+   if(pending)sessionStorage.setItem('foodlog-oauth-query',window.location.search);
+   const {data,error}=await auth.current.signIn.social({provider:'google',callbackURL:pending?'/oauth-return':'/'});
    if(error)throw Error(error.message||'Google sign-in failed');
    if(data?.url&&data?.redirect===false) window.location.assign(data.url);
   }catch(e){setError(e.message);setBusy(false)}
