@@ -1,12 +1,12 @@
 'use client';
 import {useEffect,useState,useRef} from 'react';
-import {createAuthClient} from '@neon/auth';
+import {createAuthClient} from '@neon/auth/next';
 
 export default function AuthFlow({mode,issuer}){
  const auth=useRef(null),[client,setClient]=useState(null),[query,setQuery]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);
  useEffect(()=>{
   if(!issuer){setError('Authentication is not configured.');return}
-  const a=createAuthClient(issuer);auth.current=a;
+  const a=createAuthClient();auth.current=a;
   const p=new URLSearchParams(window.location.search);
   setQuery({scope:p.get('scope'),resource:p.get('resource'),redirect:p.get('redirect_uri')});
   if(p.has('error')){setError('Sign-in did not complete. Restart the connection from ChatGPT.');return}

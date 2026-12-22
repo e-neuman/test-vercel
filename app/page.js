@@ -1,11 +1,11 @@
 'use client';
 import {useState,useEffect,useRef} from 'react';
-import {createAuthClient} from '@neon/auth';
+import {createAuthClient} from '@neon/auth/next';
 const empty={name:'',grams:'',cal:'',fat:''};
 export default function Page(){
  const [items,setItems]=useState([]),[form,setForm]=useState(empty),[open,setOpen]=useState(false);
  const auth=useRef(null),[user,setUser]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- useEffect(()=>{let live=true;async function check(){try{const response=await fetch('/.well-known/oauth-protected-resource',{cache:'no-store'});if(!response.ok)throw Error('Authentication configuration unavailable');const metadata=await response.json();const issuer=metadata.authorization_servers?.[0];if(!issuer)throw Error('Authentication configuration unavailable');const client=createAuthClient(issuer);auth.current=client;const {data,error}=await client.getSession();if(!live)return;if(error)throw Error(error.message||'Could not check your session');setUser(data?.user||data?.session?.user||null)}catch(e){if(live)setError(e.message)}finally{if(live)setLoading(false)}}check();return()=>{live=false}},[]);
+ useEffect(()=>{let live=true;async function check(){try{const client=createAuthClient();auth.current=client;const {data,error}=await client.getSession();if(!live)return;if(error)throw Error(error.message||'Could not check your session');setUser(data?.user||data?.session?.user||null)}catch(e){if(live)setError(e.message)}finally{if(live)setLoading(false)}}check();return()=>{live=false}},[]);
  async function signIn(){if(!auth.current)return;setBusy(true);setError('');try{const {data,error}=await auth.current.signIn.social({provider:'google',callbackURL:window.location.origin+'/'});if(error)throw Error(error.message||'Google sign-in failed');if(data?.url&&data?.redirect===false)window.location.assign(data.url)}catch(e){setError(e.message);setBusy(false)}}
  async function signOut(){setBusy(true);setError('');try{const {error}=await auth.current.signOut();if(error)throw Error(error.message||'Could not sign out');setUser(null);setItems([]);setForm(empty);setOpen(false)}catch(e){setError(e.message)}finally{setBusy(false)}}
  const sum=(key)=>items.reduce((total,item)=>total+item[key],0);
