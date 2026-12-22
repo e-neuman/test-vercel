@@ -8,7 +8,7 @@ function failure(error){return reply({error:error instanceof FoodlogError?error.
 export async function GET(request){
  try{const id=await owner();if(!id)return reply({error:'Sign in required'},401);
  const p=new URL(request.url).searchParams;
- if(p.has('q'))return reply({ingredients:await searchIngredients(id,p.get('q').slice(0,160),40,p.get('scope')==='custom')});const log=await getDailyLog(id,{date:p.get('date'),timezone:p.get('timezone')});return reply({log})
+ if(p.has('q'))return reply({ingredients:await searchIngredients(id,p.get('q').slice(0,160),40,p.get('scope')==='custom',p.get('weight_state')||'as_listed')});const log=await getDailyLog(id,{date:p.get('date'),timezone:p.get('timezone')});return reply({log})
  }catch(e){return failure(e)}
 }
 export async function POST(request){
