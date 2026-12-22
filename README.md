@@ -8,3 +8,5 @@ SR Legacy April 2018 CSV from https://fdc.nal.usda.gov/download-datasets/ (CC0).
 Run `node --test tests/recipe.test.mjs` for recipe calculation tests. MCP tools `add_ingredient`, `add_recipe`, `list_nutrients` and `search_ingredients` share the web app data model.
 
 Each meal or recipe component includes `weight_state` (`raw`, `cooked`, or `as_listed`). Food catalog entries expose `food_state`; explicit USDA description markers are classified conservatively, other states remain as listed. Known raw/cooked mismatches are rejected; no automatic weight conversion is applied. Custom foods and finished recipes may specify `food_state`.
+
+Existing meal lines can be patched without duplicates with `edit_meal` (meal ID, line numbers, optional ingredient/weight/state, label/time). `delete_meal_item` and `delete_meal` remove only the authenticated user's entries. Edits preserve unchanged nutrient snapshots.

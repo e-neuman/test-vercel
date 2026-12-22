@@ -1,5 +1,5 @@
 import {auth} from '../../../lib/session';
-import {addIngredient,addRecipe,searchIngredients,logMeal,getDailyLog,setPreferences,FoodlogError} from '../../../lib/foodlog';
+import {addIngredient,addRecipe,searchIngredients,logMeal,getDailyLog,editMeal,deleteMeal,deleteMealItem,setPreferences,FoodlogError} from '../../../lib/foodlog';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -17,6 +17,9 @@ export async function POST(request){
  if(action==='preferences')return reply(await setPreferences(id,data.tracked));
  if(action==='add_ingredient')return reply(await addIngredient(id,data),201);
  if(action==='add_recipe')return reply(await addRecipe(id,data),201);
+ if(action==='edit_meal')return reply(await editMeal(id,data));
+ if(action==='delete_meal')return reply(await deleteMeal(id,data));
+ if(action==='delete_meal_item')return reply(await deleteMealItem(id,data));
  if(action==='log_meal')return reply(await logMeal(id,data),201);
  return reply({error:'Unknown action'},400)
  }catch(e){return failure(e)}
