@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,useRef,useCallback} from 'react';
 import {createAuthClient} from '@neon/auth/next';
+import TargetsPanel from './targets-ui';
 import {nutrients,byId,defaultTracked,aggregate,recipeNutrients} from '../lib/nutrients';
 const fmt=n=>n==null?'—':new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(Number(n));
 const localDate=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -103,9 +104,9 @@ export default function Page(){
  if(loading||!user)return <main style={{maxWidth:460,paddingTop:54}}><header><a className="brand" href="/"><span className="logo">✳</span> foodlog</a></header><section className="panel" style={{marginTop:32,padding:30}}><h1>Sign in</h1><p className="muted">Your personal food journal.</p>{loading?<p>Checking session…</p>:<button className="secondary google" onClick={signIn} disabled={busy||!auth.current}>Continue with Google</button>}{error&&<p role="alert" className="error">{error}</p>}</section></main>;
  const tracked=log?.tracked||defaultTracked;
  const groups=Array.from((log?.items||[]).reduce((m,i)=>{if(!m.has(i.id))m.set(i.id,{label:i.label,at:i.eaten_at,items:[]});m.get(i.id).items.push(i);return m},new Map()).entries());
- return <main><header><a className="brand" href="/"><span className="logo">✳</span> foodlog</a><div className="account"><span className="muted">{user.name||user.email}</span><button className="secondary" onClick={signOut} disabled={busy}>Sign out</button></div></header><nav className="navtabs"><button className={tab==='log'?'active':''} onClick={()=>setTab('log')}>Meals</button><button className={tab==='ingredients'?'active':''} onClick={()=>setTab('ingredients')}>Ingredients</button></nav>
+ return <main><header><a className="brand" href="/"><span className="logo">✳</span> foodlog</a><div className="account"><span className="muted">{user.name||user.email}</span><button className="secondary" onClick={signOut} disabled={busy}>Sign out</button></div></header><nav className="navtabs"><button className={tab==='log'?'active':''} onClick={()=>setTab('log')}>Meals</button><button className={tab==='ingredients'?'active':''} onClick={()=>setTab('ingredients')}>Ingredients</button><button className={tab==='targets'?'active':''} onClick={()=>setTab('targets')}>Targets</button></nav>
  {error&&<div className="message error" role="alert">{error} <button className="secondary" onClick={refresh}>Reload</button></div>}{notice&&<div className="message success" role="status">{notice}</div>}
- {tab==='ingredients'?<Catalog onPick={startMeal} tracked={tracked}/>:<>
+ {tab==='targets'?<TargetsPanel api={api}/>:tab==='ingredients'?<Catalog onPick={startMeal} tracked={tracked}/>:<>
  <section className="intro"><div><h1>{date===localDate()?'Today':'Meal history'}</h1><label className="dateLabel">Date<input type="date" value={date} onChange={e=>{if(e.target.value)setDate(e.target.value)}}/></label></div><div className="actions"><button className="secondary" onClick={()=>setSettings(!settings)}>Track nutrients</button><button className="primary" onClick={()=>startMeal()}>+ Log meal</button></div></section>
  {settings&&<MetricSettings tracked={tracked} busy={busy} onSave={savePrefs} onClose={()=>setSettings(false)}/>}
  <div className="totals metricgrid">{tracked.map(id=>{const n=byId[id],t=log?.totals?.[id];if(!n)return null;return <article key={id}><span className="metric">{n.name}</span><div><strong>{fmt(t?.amount)}</strong><span> {n.unit}</span></div><p>{t?.missing?('Missing data for '+t.missing+' item'+(t.missing===1?'':'s')):'Total logged'}</p></article>})}</div>
